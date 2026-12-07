@@ -1,7 +1,10 @@
 name: Compilar APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,7 +18,21 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk CuentasDelChofer.apk
       - uses: actions/upload-artifact@v4
         with:
           name: CuentasDelChofer-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: CuentasDelChofer.apk
+      - name: Publicar para descargar en el celu
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Cuentas del Chofer ${{ github.run_number }}
+          files: CuentasDelChofer.apk
+          make_latest: true
+      - name: Guardar el apk en la rama apk
+        run: |
+          mkdir /tmp/out && cp CuentasDelChofer.apk /tmp/out/
+          cd /tmp/out && git init -q -b apk && git add . \
+            && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "apk ${{ github.run_number }}" \
+            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
