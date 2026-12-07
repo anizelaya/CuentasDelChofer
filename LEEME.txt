@@ -1,0 +1,15 @@
+CUENTAS DEL CHOFER - app para Android
+
+1. Instala Android Studio (gratis): https://developer.android.com/studio
+2. Descomprimi esta carpeta. En Android Studio: File > Open > elegi la carpeta CuentasDelChofer.
+   Espera a que termine de sincronizar (la primera vez descarga cosas, puede tardar 5-10 minutos).
+   Si te ofrece actualizar el "Android Gradle Plugin", acepta.
+3. En el celular: Ajustes > Acerca del telefono > toca 7 veces "Numero de compilacion".
+   Despues en Ajustes > Opciones de desarrollador activa "Depuracion USB".
+4. Conecta el celu a la compu por USB, acepta el aviso en el celu y en Android Studio toca el boton verde de Play.
+5. En la app, toca "Activar lector de ofertas" y activa "Cuentas del Chofer".
+   Si Android dice "configuracion restringida": Ajustes > Apps > Cuentas del Chofer > menu de tres puntos >
+   "Permitir configuracion restringida", y volve a activarlo.
+
+La app solo LEE la pantalla de Uber. No acepta ni rechaza viajes.
+Todo se guarda en el telefono.
