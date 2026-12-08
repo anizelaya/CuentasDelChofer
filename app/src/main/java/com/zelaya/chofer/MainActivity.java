@@ -325,6 +325,10 @@ public class MainActivity extends Activity {
         }
 
         h2("Lo último que leyó de Uber");
+        long seen = st.seenTs();
+        add(text(seen == 0 ? "El lector todavía no vio la pantalla de Uber. Con Uber abierto, volvé a esta pestaña."
+                : "El lector vio Uber por última vez el " + dm(seen) + " a las " + hm(seen)
+                + (st.seenChars() == 0 ? ", pero no pudo leer ningún texto." : "."), 14, seen == 0 ? WARN : INK, false));
         final String raw = st.raw();
         note(raw.isEmpty() ? "Nada todavía." : (raw.length() > 700 ? raw.substring(0, 700) + "…" : raw));
         if (!raw.isEmpty()) {

@@ -172,6 +172,13 @@ public class Store {
         } catch (Exception ignored) { }
     }
 
+    /** Diagnóstico: cuándo fue la última vez que el lector vio la pantalla de Uber. */
+    void seen(long ts, int chars) {
+        if (ts - p.getLong("seenTs", 0) > 5000) p.edit().putLong("seenTs", ts).putInt("seenChars", chars).apply();
+    }
+    long seenTs() { return p.getLong("seenTs", 0); }
+    int seenChars() { return p.getInt("seenChars", 0); }
+
     String raw() { return p.getString("raw", ""); }
 
     void setRaw(String s) {

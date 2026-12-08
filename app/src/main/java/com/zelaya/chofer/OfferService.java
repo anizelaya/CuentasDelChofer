@@ -92,8 +92,9 @@ public class OfferService extends AccessibilityService {
             } catch (Exception ignored) { }
         }
         String text = sb.toString();
+        st.seen(System.currentTimeMillis(), text.length());
         if (text.isEmpty()) return;
-        if (text.contains("$")) st.setRaw(text);
+        st.setRaw(text);
 
         OfferParser.Offer o = OfferParser.parse(text);
         if (o == null) return;

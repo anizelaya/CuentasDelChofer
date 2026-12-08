@@ -15,7 +15,7 @@ public class OfferParser {
     private static final int CI = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
     private static final Pattern PRICE = Pattern.compile("(?:\\$|ARS)\\s?(\\d[\\d.,]*)", CI);
     // "5 min (1,8 km)"
-    private static final Pattern PAIR = Pattern.compile("(\\d{1,3})\\s*min\\.?\\s*\\(?\\s*(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km", CI);
+    private static final Pattern PAIR = Pattern.compile("(\\d{1,3})\\s*min\\.?[^\\d$A-Za-z]{0,8}?(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km", CI);
     // "1,8 km · 5 min"
     private static final Pattern PAIR_REV = Pattern.compile("(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km\\)?[^\\d$]{0,6}?(\\d{1,3})\\s*min", CI);
     private static final Pattern KM = Pattern.compile("(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km\\b", CI);
@@ -79,7 +79,6 @@ public class OfferParser {
             }
         }
         if (pairs == 0) {
-            if (!OFFER_WORDS.matcher(text).find()) return null;
             m = KM.matcher(text);
             while (m.find()) {
                 double v = num(m.group(1));
@@ -87,6 +86,7 @@ public class OfferParser {
             }
             m = MIN.matcher(text);
             while (m.find()) min += Integer.parseInt(m.group(1));
+            if (min == 0 && !OFFER_WORDS.matcher(text).find()) return null;
         }
 
         if (price <= 0 || km <= 0) return null;
