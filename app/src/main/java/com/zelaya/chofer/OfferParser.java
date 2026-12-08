@@ -20,6 +20,8 @@ public class OfferParser {
     private static final Pattern PAIR_REV = Pattern.compile("(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km\\)?[^\\d$]{0,6}?(\\d{1,3})\\s*min", CI);
     private static final Pattern KM = Pattern.compile("(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km\\b", CI);
     private static final Pattern MIN = Pattern.compile("(\\d{1,3})\\s*min\\b", CI);
+    // "ARS 19,107.00, 26.2 km" (tarjetas de Reservas / Oportunidades)
+    private static final Pattern CARD = Pattern.compile("(?:\\$|ARS)\\s?(\\d[\\d.,]*\\d)\\s*,?\\s*(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km", CI);
     private static final Pattern OFFER_WORDS = Pattern.compile("aceptar|accept|confirmar|solicitud|viaje de", CI);
 
     /** Convierte "3.456,78", "3,456.78", "1,8" o "4.500" a número. */
@@ -52,6 +54,21 @@ public class OfferParser {
 
     public static Offer parse(String text) {
         if (text == null || text.isEmpty()) return null;
+
+        // Pantalla con varias tarjetas (lista de reservas): no es una oferta en vivo.
+        Matcher cm = CARD.matcher(text);
+        int cards = 0;
+        double cp = 0, ck = 0;
+        while (cm.find()) { cards++; cp = num(cm.group(1)); ck = num(cm.group(2)); }
+        if (cards > 1) return null;
+        if (cards == 1 && cp > 0 && ck > 0) {
+            Offer o = new Offer();
+            o.price = cp;
+            o.km = ck;
+            Matcher mm = MIN.matcher(text);
+            if (mm.find()) o.min = Integer.parseInt(mm.group(1));
+            return o;
+        }
 
         double price = 0;
         Matcher m = PRICE.matcher(text);
