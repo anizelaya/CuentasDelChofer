@@ -51,6 +51,12 @@ public class OfferService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getPackageName() == null) return;
         if (!e.getPackageName().toString().contains("ubercab")) return;
+        if (e.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            StringBuilder nb = new StringBuilder();
+            for (CharSequence c : e.getText()) if (c != null) nb.append(c).append(" | ");
+            if (nb.length() > 0) handleText(nb.toString());
+            return;
+        }
         if (!pending) {
             pending = true;
             h.postDelayed(scan, 350);
@@ -93,7 +99,12 @@ public class OfferService extends AccessibilityService {
         }
         String text = sb.toString();
         st.seen(System.currentTimeMillis(), text.length());
-        if (text.isEmpty()) return;
+        handleText(text);
+    }
+
+    private void handleText(String text) {
+        if (st == null) st = new Store(this);
+        if (text == null || text.isEmpty()) return;
         st.setRaw(text);
 
         OfferParser.Offer o = OfferParser.parse(text);
