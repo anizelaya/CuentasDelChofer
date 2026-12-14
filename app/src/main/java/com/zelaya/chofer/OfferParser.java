@@ -62,7 +62,9 @@ public class OfferParser {
     private static final Pattern FIN = Pattern.compile(
             "\\bcalific(a|á|ar)\\b|viaje (completado|finalizado)|trip completed|rate (your )?rider", CI);
 
-    private static final Pattern ACCEPT = Pattern.compile("\\b(aceptar|accept)\\b", CI);
+    // Señales de que hay una oferta en pantalla: botón Aceptar / Me interesa, "ARS/km" o "7 min (2.2 km)".
+    private static final Pattern ACCEPT = Pattern.compile(
+            "\\b(aceptar|accept|me interesa)\\b|ARS\\s*/\\s*km|\\d{1,3}\\s*min\\.?\\s*\\(\\s*\\d", CI);
 
     /** Pantalla de promos/ganancias. Si tiene el botón Aceptar, es una oferta aunque el mapa de atrás tenga otros textos. */
     public static boolean isNotOffer(String text) {
