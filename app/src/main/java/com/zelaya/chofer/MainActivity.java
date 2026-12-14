@@ -36,9 +36,9 @@ import java.util.Map;
 
 public class MainActivity extends Activity {
 
-    static final int BG = 0xFF0D0E0F, INK = 0xFFF1F3F1, MUTE = 0xFF9BA1A6, MINT = 0xFFB8F5D0,
-            CARD = 0xFF24272B, OK = 0xFF7FE3A9, WARN = 0xFFFFD27A, BAD = 0xFFFF8F86;
-    static final String[] TABS = {"Hoy", "Ofertas", "Nafta", "Gastos", "Ajustes"};
+    static final int BG = 0xFFFFFFFF, INK = 0xFF2B1A25, MUTE = 0xFF8C8590, MINT = 0xFFDB127A,
+            CARD = 0xFFF2EEF1, PINK = 0xFFFDE7F2, OK = 0xFF1C9A57, WARN = 0xFFC7860A, BAD = 0xFFD8343D;
+    static final String[] TABS = {"Hoy", "Promos", "Ofertas", "Nafta", "Gastos", "Ajustes"};
     static final String[] CATS = {"Lavado", "Service / aceite", "Cubiertas", "Monotributo", "Ingresos Brutos",
             "Seguro", "Peaje / estacionamiento", "Celular / datos", "Comida en la calle", "Otro"};
 
@@ -56,6 +56,15 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
         root.setFitsSystemWindows(true);
+        try {
+            getWindow().setStatusBarColor(MINT);
+            getWindow().setNavigationBarColor(0xFFF7F4F6);
+        } catch (Exception ignored) { }
+
+        TextView head = text("MetaDriver", 22, 0xFFFFFFFF, true);
+        head.setBackgroundColor(MINT);
+        head.setPadding(dp(18), dp(12), dp(18), dp(12));
+        root.addView(head, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(this);
         content = new LinearLayout(this);
@@ -65,13 +74,14 @@ public class MainActivity extends Activity {
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         bar = new LinearLayout(this);
-        bar.setBackgroundColor(0xFF16181A);
+        bar.setBackgroundColor(0xFFF7F4F6);
         for (int i = 0; i < TABS.length; i++) {
             final int k = i;
             Button t = new Button(this);
             t.setText(TABS[i]);
             t.setAllCaps(false);
-            t.setTextSize(13);
+            t.setTextSize(12);
+            t.setPadding(0, 0, 0, 0);
             t.setBackgroundColor(0);
             t.setOnClickListener(v -> { tab = k; render(); });
             bar.addView(t, new LinearLayout.LayoutParams(0, dp(56), 1f));
@@ -121,19 +131,47 @@ public class MainActivity extends Activity {
         return e;
     }
 
-    Button button(String s, View.OnClickListener l) {
+    Button button(String s, View.OnClickListener l) { return button(s, l, true); }
+
+    Button button(String s, View.OnClickListener l, boolean main) {
         Button b = new Button(this);
         b.setText(s);
         b.setAllCaps(false);
-        b.setOnClickListener(l);
+        b.setTextSize(15);
+        b.setTextColor(main ? 0xFFFFFFFF : INK);
+        b.setBackground(round(main ? MINT : CARD, 22));
+        b.setPadding(dp(14), dp(8), dp(14), dp(8));
+        if (l != null) b.setOnClickListener(l);
         return b;
+    }
+
+    GradientDrawable round(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        return d;
+    }
+
+    LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(round(PINK, 18));
+        c.setPadding(dp(16), dp(12), dp(16), dp(14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(8), 0, dp(8));
+        c.setLayoutParams(lp);
+        return c;
     }
 
     LinearLayout row(View... vs) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        for (View v : vs) r.addView(v, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        for (View v : vs) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(3), dp(4), dp(3), dp(4));
+            r.addView(v, lp);
+        }
         return r;
     }
 
@@ -146,7 +184,7 @@ public class MainActivity extends Activity {
     }
 
     LinearLayout item(String s, int c, String list, long ts) {
-        return withButton(text(s, 15, c, false), button("Borrar", v -> confirmDelete(list, ts)));
+        return withButton(text(s, 15, c, false), button("Borrar", v -> confirmDelete(list, ts), false));
     }
 
     void confirmDelete(String list, long ts) {
@@ -179,9 +217,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < bar.getChildCount(); i++) ((Button) bar.getChildAt(i)).setTextColor(i == tab ? MINT : MUTE);
         switch (tab) {
             case 0: hoy(); break;
-            case 1: ofertas(); break;
-            case 2: nafta(); break;
-            case 3: gastos(); break;
+            case 1: promos(); break;
+            case 2: ofertas(); break;
+            case 3: nafta(); break;
+            case 4: gastos(); break;
             default: ajustes();
         }
     }
@@ -216,12 +255,27 @@ public class MainActivity extends Activity {
         if (meta > 0) note(neto >= meta ? "Llegaste a la meta de " + Store.money(meta) + "."
                 : "Te faltan " + Store.money(meta - neto) + " para la meta de " + Store.money(meta) + ".");
 
+        st.seedPromos();
+        JSONArray ps = st.list("promos");
+        long nowT = System.currentTimeMillis();
+        for (int i = 0; i < ps.length(); i++) {
+            JSONObject pr = ps.optJSONObject(i);
+            if (pr == null || !Store.dayOk(pr, nowT)) continue;
+            int n = st.promoCount(pr);
+            String f = Store.faltan(n, Store.levels(pr));
+            boolean on = Store.inWindow(pr, nowT);
+            TextView pt = text("Promo " + pr.optString("nom") + (on ? " (activa)" : "") + ": " + n + " viajes · "
+                    + (f == null ? "¡completa!" : f), 15, on ? MINT : INK, on);
+            pt.setOnClickListener(v -> { tab = 1; render(); });
+            add(pt);
+        }
+
         if (serviceOn()) {
             add(text("Lector de ofertas activo: abrí Uber y te aviso en cada oferta.", 14, OK, false));
         } else {
             add(text("El lector de ofertas está apagado.", 16, WARN, true));
             add(button("Activar lector de ofertas", v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
-            note("En la lista buscá \"Cuentas del Chofer\" (a veces está dentro de \"Apps instaladas\" o \"Servicios descargados\") y activalo.");
+            note("En la lista buscá \"MetaDriver\" (a veces está dentro de \"Apps instaladas\" o \"Servicios descargados\") y activalo.");
         }
 
         h2("Cargar viaje a mano");
@@ -246,13 +300,197 @@ public class MainActivity extends Activity {
         note("La jornada cierra a las 5 de la mañana: un viaje a la 1 cuenta para el día anterior.");
     }
 
+    // ---------- PROMOS ----------
+
+    static final String[] DOW = {"lun", "mar", "mié", "jue", "vie", "sáb", "dom"};
+
+    static String hhmm(int min) { return String.format(Locale.US, "%02d:%02d", min / 60, min % 60); }
+
+    static String ddmm(String iso) { return iso.length() >= 10 ? iso.substring(8, 10) + "/" + iso.substring(5, 7) : iso; }
+
+    String diasTxt(String dias) {
+        if (dias.equals("1111100")) return "lun a vie";
+        if (dias.equals("1111000")) return "lun a jue";
+        if (dias.equals("1111111")) return "todos los días";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 7 && i < dias.length(); i++) if (dias.charAt(i) == '1') b.append(b.length() > 0 ? ", " : "").append(DOW[i]);
+        return b.toString();
+    }
+
+    /** "Activa ahora", "Próxima: mar 06:00" o "Terminó". */
+    String estado(JSONObject p, long now) {
+        if (Store.inWindow(p, now)) return "ACTIVA AHORA";
+        Calendar c = Calendar.getInstance();
+        for (int k = 0; k < 15; k++) {
+            c.setTimeInMillis(now);
+            c.add(Calendar.DAY_OF_MONTH, k);
+            c.set(Calendar.HOUR_OF_DAY, p.optInt("d") / 60);
+            c.set(Calendar.MINUTE, p.optInt("d") % 60);
+            long t = c.getTimeInMillis();
+            if (t > now && Store.dayOk(p, t)) return "Próxima: " + DOW[Store.dow(t)] + " " + hhmm(p.optInt("d"));
+        }
+        return Store.date(now).compareTo(p.optString("fin")) > 0 ? "Terminó" : "Sin próximos horarios";
+    }
+
+    View barra(double f, boolean done) {
+        LinearLayout b = new LinearLayout(this);
+        b.setBackground(round(0xFFF3D3E4, 6));
+        View fill = new View(this);
+        fill.setBackground(round(done ? MINT : 0xFFF07BB4, 6));
+        f = Math.max(0, Math.min(1, f));
+        if (f > 0) b.addView(fill, new LinearLayout.LayoutParams(0, dp(10), (float) f));
+        if (f < 1) b.addView(new View(this), new LinearLayout.LayoutParams(0, dp(10), (float) (1 - f)));
+        return b;
+    }
+
+    void promos() {
+        st.seedPromos();
+        long now = System.currentTimeMillis();
+        JSONArray ps = st.list("promos");
+        h2("Mis promos");
+        note("Cuentan solos los viajes que marcás con \"Lo tomé\" y los que el lector ve terminar. Si se escapa alguno, tocá +1.");
+        if (ps.length() == 0) note("No tenés promos cargadas. Agregá una abajo.");
+        for (int i = 0; i < ps.length(); i++) {
+            JSONObject p = ps.optJSONObject(i);
+            if (p != null) promoCard(p, now);
+        }
+
+        h2("Agregar promo");
+        note("Copiá los datos de la pantalla de la promo en Uber.");
+        EditText nom = field("Nombre (ej: Tarde)", false);
+        add(nom);
+        final boolean[] dias = {true, true, true, true, true, false, false};
+        LinearLayout dr = new LinearLayout(this);
+        for (int i = 0; i < 7; i++) {
+            final int k = i;
+            Button b = button(String.valueOf(Store.DIAS.charAt(i)), null, dias[i]);
+            b.setPadding(0, 0, 0, 0);
+            b.setOnClickListener(v -> {
+                dias[k] = !dias[k];
+                b.setBackground(round(dias[k] ? MINT : CARD, 22));
+                b.setTextColor(dias[k] ? 0xFFFFFFFF : INK);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            lp.setMargins(dp(2), dp(4), dp(2), dp(4));
+            dr.addView(b, lp);
+        }
+        add(dr);
+        EditText desde = field("Desde (ej: 12)", false), hasta = field("Hasta (ej: 20)", false);
+        add(row(desde, hasta));
+        EditText ini = field("Empieza dd/mm", false), fin = field("Termina dd/mm", false);
+        ini.setText(ddmm(Store.date(now)));
+        add(row(ini, fin));
+        EditText lv = field("Niveles: 21=21630, 30=9270", false);
+        add(lv);
+        note("En niveles poné viajes=plata de cada nivel, separados por coma.");
+        add(button("Guardar promo", v -> {
+            try {
+                int d = parseHora(desde.getText().toString()), h = parseHora(hasta.getText().toString());
+                String a = isoDate(ini.getText().toString()), b = isoDate(fin.getText().toString());
+                if (b.compareTo(a) < 0) b = (Integer.parseInt(b.substring(0, 4)) + 1) + b.substring(4);
+                List<int[]> L = new ArrayList<>();
+                for (String part : lv.getText().toString().split("[,;]")) {
+                    String[] kv = part.trim().split("[=:]");
+                    if (kv.length < 2) continue;
+                    L.add(new int[]{Integer.parseInt(kv[0].trim()), (int) OfferParser.num(kv[1].replace("$", "").trim())});
+                }
+                if (L.isEmpty() || h <= d) throw new Exception();
+                StringBuilder ds = new StringBuilder();
+                for (boolean x : dias) ds.append(x ? '1' : '0');
+                String n = nom.getText().toString().trim();
+                st.addPromo(n.isEmpty() ? "Promo" : n, ds.toString(), d, h, a, b, L.toArray(new int[0][]));
+                Toast.makeText(this, "Promo guardada", Toast.LENGTH_SHORT).show();
+                render();
+            } catch (Exception e) {
+                Toast.makeText(this, "Revisá los datos: horas, fechas dd/mm y niveles", Toast.LENGTH_LONG).show();
+            }
+        }));
+    }
+
+    static int parseHora(String s) {
+        s = s.trim().toLowerCase(Locale.US).replace("h", "").replace(".", ":");
+        String[] p = s.split(":");
+        int h = Integer.parseInt(p[0].trim()), m = p.length > 1 && !p[1].trim().isEmpty() ? Integer.parseInt(p[1].trim()) : 0;
+        if (h == 24) h = 24;
+        return h * 60 + m;
+    }
+
+    static String isoDate(String s) {
+        String[] p = s.trim().split("[/\\-.]");
+        int d = Integer.parseInt(p[0].trim()), m = Integer.parseInt(p[1].trim());
+        int y = Calendar.getInstance().get(Calendar.YEAR);
+        if (p.length > 2) { y = Integer.parseInt(p[2].trim()); if (y < 100) y += 2000; }
+        return String.format(Locale.US, "%04d-%02d-%02d", y, m, d);
+    }
+
+    void promoCard(JSONObject p, long now) {
+        final long id = p.optLong("id");
+        LinearLayout c = card();
+        String est = estado(p, now);
+        boolean on = est.startsWith("ACTIVA");
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(text(p.optString("nom"), 20, INK, true), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView chip = text(est, 12, on ? 0xFFFFFFFF : MINT, true);
+        chip.setBackground(round(on ? MINT : 0xFFFFFFFF, 14));
+        chip.setPadding(dp(10), dp(4), dp(10), dp(4));
+        top.addView(chip);
+        c.addView(top);
+        c.addView(text(diasTxt(p.optString("dias")) + " · " + hhmm(p.optInt("d")) + " a " + hhmm(p.optInt("h"))
+                + " · hasta el " + ddmm(p.optString("fin")), 14, MUTE, false));
+
+        int n = st.promoCount(p);
+        int[][] lv = Store.levels(p);
+        int total = 0, ganado = 0;
+        for (int[] l : lv) { total += l[1]; if (n >= l[0]) ganado += l[1]; }
+        TextView big = text(n + (n == 1 ? " viaje" : " viajes"), 34, MINT, true);
+        big.setPadding(0, dp(8), 0, 0);
+        c.addView(big);
+        String f = Store.faltan(n, lv);
+        c.addView(text(f == null ? "¡Completaste todos los niveles!" : "Te " + f, 17, INK, true));
+        c.addView(text("Ganado: " + Store.money(ganado) + " de " + Store.money(total), 14, MUTE, false));
+
+        int prev = 0;
+        for (int i = 0; i < lv.length; i++) {
+            boolean done = n >= lv[i][0];
+            c.addView(text((done ? "✓ " : "") + "Nivel " + (i + 1) + " · " + lv[i][0] + " viajes · " + Store.money(lv[i][1]),
+                    14, done ? MINT : INK, done));
+            c.addView(barra((double) (n - prev) / Math.max(1, lv[i][0] - prev), done));
+            prev = lv[i][0];
+        }
+
+        LinearLayout btns = new LinearLayout(this);
+        btns.setPadding(0, dp(10), 0, 0);
+        Button plus = button("+1 viaje", v -> {
+            int before = st.promoCount(p);
+            st.adjustPromo(id, 1);
+            for (int[] l : lv) if (before < l[0] && before + 1 >= l[0])
+                Toast.makeText(this, "¡Nivel completado! +" + Store.money(l[1]), Toast.LENGTH_LONG).show();
+            render();
+        });
+        Button minus = button("−1", v -> { st.adjustPromo(id, -1); render(); }, false);
+        Button del = button("Borrar", v -> new AlertDialog.Builder(this)
+                .setMessage("¿Borrar la promo " + p.optString("nom") + "?")
+                .setPositiveButton("Borrar", (d, w) -> { st.removePromo(id); render(); })
+                .setNegativeButton("Cancelar", null).show(), false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 2f);
+        lp.setMargins(0, 0, dp(6), 0);
+        btns.addView(plus, lp);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, dp(52), 1f);
+        lp2.setMargins(dp(3), 0, dp(3), 0);
+        btns.addView(minus, lp2);
+        btns.addView(del, new LinearLayout.LayoutParams(0, dp(52), 1f));
+        c.addView(btns);
+        add(c);
+    }
+
     // ---------- OFERTAS ----------
 
     void ofertas() {
         long now = System.currentTimeMillis();
         String today = Store.dayKey(now);
-        add(row(button("Hoy", v -> { semana = false; render(); }),
-                button("Últimos 7 días", v -> { semana = true; render(); })));
+        add(row(button("Hoy", v -> { semana = false; render(); }, !semana),
+                button("Últimos 7 días", v -> { semana = true; render(); }, semana)));
 
         List<JSONObject> L = new ArrayList<>();
         JSONArray of = st.list("offers");
@@ -320,9 +558,12 @@ public class MainActivity extends Activity {
             String s = hm(ts) + "  " + Store.money(mm) + "  " + Store.one(kk) + " km  "
                     + Store.money(mm / Math.max(kk, 0.1)) + "/km" + (o.optBoolean("taken") ? "  · tomada" : "");
             TextView t = text(s, 14, color(o.optInt("v")), false);
+            t.setOnLongClickListener(x -> { confirmDelete("offers", ts); return true; });
             if (o.optBoolean("taken")) add(t);
             else add(withButton(t, button("Lo tomé", x -> { st.markTaken(ts); render(); })));
         }
+
+        if (shown > 0) note("Si una oferta quedó mal leída, mantenela apretada para borrarla.");
 
         h2("Lo último que leyó de Uber");
         long seen = st.seenTs();
@@ -362,7 +603,7 @@ public class MainActivity extends Activity {
             gauge.addView(seg, lp);
         }
         add(gauge);
-        add(row(button("− una línea", v -> setLin(-1)), button("+ una línea", v -> setLin(1))));
+        add(row(button("− una línea", v -> setLin(-1), false), button("+ una línea", v -> setLin(1))));
         if (lin >= 0) {
             double left = lin / N * T, fill = T - left;
             add(text("Te quedan " + Store.one(left) + " L · te alcanza para " + Math.round(left * st.kmL()) + " km", 15, INK, false));
@@ -498,12 +739,14 @@ public class MainActivity extends Activity {
         Switch s1 = new Switch(this);
         s1.setText("Sonido en cada oferta");
         s1.setTextColor(INK);
+        s1.setPadding(0, dp(8), 0, dp(8));
         s1.setChecked(st.b("snd", true));
         s1.setOnCheckedChangeListener((btn, on) -> st.setB("snd", on));
         add(s1);
         Switch s2 = new Switch(this);
         s2.setText("Vibración en cada oferta");
         s2.setTextColor(INK);
+        s2.setPadding(0, dp(8), 0, dp(8));
         s2.setChecked(st.b("vib", true));
         s2.setOnCheckedChangeListener((btn, on) -> st.setB("vib", on));
         add(s2);

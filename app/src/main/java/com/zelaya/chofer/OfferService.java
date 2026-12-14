@@ -21,6 +21,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.util.List;
 
 /**
@@ -107,6 +109,19 @@ public class OfferService extends AccessibilityService {
         if (text == null || text.isEmpty()) return;
         st.setRaw(text);
 
+        if (OfferParser.isTripEnd(text) && !OfferParser.isNotOffer(text)) {
+            JSONObject before = st.activePromo(System.currentTimeMillis());
+            int nb = before == null ? -1 : st.promoCount(before);
+            if (st.addFin(System.currentTimeMillis()) && before != null) {
+                int na = st.promoCount(before);
+                if (na > nb) {
+                    String f = Store.faltan(na, Store.levels(before));
+                    toast("Viaje contado · promo " + before.optString("nom") + ": " + na
+                            + (f == null ? " · ¡todos los niveles!" : " · " + f));
+                }
+            }
+        }
+
         OfferParser.Offer o = OfferParser.parse(text);
         if (o == null) return;
 
@@ -151,6 +166,10 @@ public class OfferService extends AccessibilityService {
         }
     }
 
+    private void toast(String s) {
+        h.post(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show());
+    }
+
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
@@ -187,6 +206,17 @@ public class OfferService extends AccessibilityService {
                 + (o.min > 0 ? " · " + o.min + " min" : "")
                 + "  ·  tu mínimo " + Store.money(mn) + "/km", 13, false));
 
+        JSONObject pr = st.activePromo(System.currentTimeMillis());
+        if (pr != null) {
+            int n = st.promoCount(pr);
+            String f = Store.faltan(n, Store.levels(pr));
+            boolean cerca = f != null && f.startsWith("faltan ") && Integer.parseInt(f.substring(7, f.indexOf(' ', 7))) <= 2;
+            TextView pt = tv("Promo " + pr.optString("nom") + ": " + n + " viajes"
+                    + (f == null ? " · ¡completa!" : " · " + f) + (cerca ? "  ¡Estás cerca!" : ""), 14, cerca);
+            pt.setTextColor(0xFFFFD6EC);
+            box.addView(pt);
+        }
+
         LinearLayout btns = new LinearLayout(this);
         Button take = new Button(this);
         take.setText("Lo tomé");
@@ -194,7 +224,13 @@ public class OfferService extends AccessibilityService {
         take.setOnClickListener(x -> {
             st.markTaken(ts);
             removeOverlay();
-            Toast.makeText(this, "Viaje guardado", Toast.LENGTH_SHORT).show();
+            JSONObject p2 = st.activePromo(System.currentTimeMillis());
+            if (p2 == null) toast("Viaje guardado");
+            else {
+                int n2 = st.promoCount(p2);
+                String f2 = Store.faltan(n2, Store.levels(p2));
+                toast("Viaje guardado · promo " + p2.optString("nom") + ": " + n2 + (f2 == null ? " · ¡completa!" : " · " + f2));
+            }
         });
         Button close = new Button(this);
         close.setText("Cerrar");

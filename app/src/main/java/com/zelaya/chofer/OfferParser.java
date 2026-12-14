@@ -52,8 +52,20 @@ public class OfferParser {
         }
     }
 
+    // Pantallas de Uber que muestran plata y km pero no son ofertas (promos, tendencias, ganancias).
+    private static final Pattern NOT_OFFER = Pattern.compile(
+            "ganancias adicionales|viajes de usuarios|expandir los|ocultar niveles|tendencias de ganancias"
+                    + "|c[oó]mo funciona|recompensas sobre la marcha", CI);
+    // Señales de que terminó un viaje.
+    private static final Pattern FIN = Pattern.compile(
+            "\\bcalific(a|á|ar)\\b|viaje (completado|finalizado)|trip completed|rate (your )?rider", CI);
+
+    public static boolean isNotOffer(String text) { return text != null && NOT_OFFER.matcher(text).find(); }
+    public static boolean isTripEnd(String text) { return text != null && FIN.matcher(text).find(); }
+
     public static Offer parse(String text) {
         if (text == null || text.isEmpty()) return null;
+        if (isNotOffer(text)) return null;
 
         // Pantalla con varias tarjetas (lista de reservas): no es una oferta en vivo.
         Matcher cm = CARD.matcher(text);

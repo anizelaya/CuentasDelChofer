@@ -186,6 +186,158 @@ public class Store {
         if (!s.equals(raw())) p.edit().putString("raw", s).apply();
     }
 
+    // ---------- PROMOS ----------
+
+    static final String DIAS = "LMXJVSD";
+
+    /** Carga las dos promos de esta semana la primera vez. */
+    void seedPromos() {
+        if (b("seeded", false)) return;
+        setB("seeded", true);
+        if (list("promos").length() > 0) return;
+        addPromo("Mañana", "1111100", 6 * 60, 9 * 60, "2026-12-14", "2026-12-18",
+                new int[][]{{12, 15720}, {19, 9170}, {30, 14410}});
+        addPromo("Tarde", "1111000", 12 * 60, 20 * 60, "2026-12-14", "2026-12-17",
+                new int[][]{{21, 21630}, {30, 9270}, {46, 16480}});
+    }
+
+    void addPromo(String nom, String dias, int desde, int hasta, String ini, String fin, int[][] lv) {
+        try {
+            JSONObject j = new JSONObject();
+            j.put("id", System.currentTimeMillis() + list("promos").length());
+            j.put("nom", nom);
+            j.put("dias", dias);
+            j.put("d", desde);
+            j.put("h", hasta);
+            j.put("ini", ini);
+            j.put("fin", fin);
+            JSONArray a = new JSONArray();
+            for (int[] l : lv) a.put(new JSONArray().put(l[0]).put(l[1]));
+            j.put("lv", a);
+            j.put("aj", 0);
+            add("promos", j, 50);
+        } catch (Exception ignored) { }
+    }
+
+    synchronized void removePromo(long id) {
+        JSONArray a = list("promos"), b = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && o.optLong("id") != id) b.put(o);
+        }
+        saveList("promos", b);
+    }
+
+    synchronized void adjustPromo(long id, int delta) {
+        JSONArray a = list("promos");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null || o.optLong("id") != id) continue;
+            try { o.put("aj", o.optInt("aj", 0) + delta); } catch (Exception ignored) { }
+        }
+        saveList("promos", a);
+    }
+
+    static String date(long ts) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        return String.format(Locale.US, "%04d-%02d-%02d",
+                c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+    }
+
+    /** 0 = lunes ... 6 = domingo */
+    static int dow(long ts) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        return (c.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+    }
+
+    static int minuteOfDay(long ts) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ts);
+        return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+    }
+
+    static boolean dayOk(JSONObject p, long ts) {
+        String d = date(ts), dias = p.optString("dias", "1111111");
+        int w = dow(ts);
+        return d.compareTo(p.optString("ini")) >= 0 && d.compareTo(p.optString("fin")) <= 0
+                && w < dias.length() && dias.charAt(w) == '1';
+    }
+
+    static boolean inWindow(JSONObject p, long ts) {
+        int m = minuteOfDay(ts);
+        return dayOk(p, ts) && m >= p.optInt("d") && m < p.optInt("h");
+    }
+
+    static int[][] levels(JSONObject p) {
+        JSONArray a = p.optJSONArray("lv");
+        if (a == null) return new int[0][2];
+        int[][] r = new int[a.length()][2];
+        for (int i = 0; i < a.length(); i++) {
+            JSONArray l = a.optJSONArray(i);
+            if (l != null) { r[i][0] = l.optInt(0); r[i][1] = l.optInt(1); }
+        }
+        return r;
+    }
+
+    /** Viajes que cuentan para la promo: los marcados como tomados + los que el lector vio terminar + el ajuste a mano. */
+    int promoCount(JSONObject p) {
+        int n = p.optInt("aj", 0);
+        JSONArray tr = list("trips");
+        java.util.List<Long> trips = new java.util.ArrayList<>();
+        for (int i = 0; i < tr.length(); i++) {
+            JSONObject o = tr.optJSONObject(i);
+            if (o == null) continue;
+            long ts = o.optLong("ts");
+            trips.add(ts);
+            if (inWindow(p, ts)) n++;
+        }
+        java.util.Collections.sort(trips);
+        boolean[] used = new boolean[trips.size()];
+        JSONArray f = list("fins");
+        for (int i = 0; i < f.length(); i++) {
+            long fts = f.optLong(i);
+            boolean matched = false;
+            for (int k = trips.size() - 1; k >= 0; k--) {
+                long t = trips.get(k);
+                if (!used[k] && t <= fts && fts - t < 150 * 60000L) { used[k] = true; matched = true; break; }
+            }
+            if (!matched && inWindow(p, fts)) n++;
+        }
+        return Math.max(0, n);
+    }
+
+    /** Promo activa ahora, o null. */
+    JSONObject activePromo(long now) {
+        JSONArray a = list("promos");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && inWindow(o, now)) return o;
+        }
+        return null;
+    }
+
+    /** "Te faltan X para $Y", o null si ya completó todo. */
+    static String faltan(int n, int[][] lv) {
+        for (int[] l : lv) if (n < l[0]) return "faltan " + (l[0] - n) + " para " + money(l[1]);
+        return null;
+    }
+
+    /** El lector vio que terminó un viaje. */
+    synchronized boolean addFin(long ts) {
+        JSONArray a = list("fins");
+        if (a.length() > 0 && ts - a.optLong(a.length() - 1) < 4 * 60000L) return false;
+        a.put(ts);
+        if (a.length() > 5000) {
+            JSONArray b = new JSONArray();
+            for (int i = a.length() - 5000; i < a.length(); i++) b.put(a.opt(i));
+            a = b;
+        }
+        saveList("fins", a);
+        return true;
+    }
+
     /** La jornada cierra a las 5 de la mañana. */
     static String dayKey(long ts) {
         Calendar c = Calendar.getInstance();
