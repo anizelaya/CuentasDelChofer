@@ -59,11 +59,28 @@ public class OfferService extends AccessibilityService {
             if (nb.length() > 0) handleText(nb.toString());
             return;
         }
+        // Texto que viene en el propio evento y en el elemento que cambió (las tarjetas de oferta a veces solo llegan así).
+        try {
+            StringBuilder eb = new StringBuilder();
+            for (CharSequence c : e.getText()) if (c != null && c.length() > 0) eb.append(c).append(" | ");
+            if (e.getContentDescription() != null) eb.append(e.getContentDescription()).append(" | ");
+            AccessibilityNodeInfo src = e.getSource();
+            if (src != null) collect(src, eb, 0);
+            if (eb.length() > 0) {
+                long now = System.currentTimeMillis();
+                if (now - recentTs > 2500) recent.setLength(0);
+                recentTs = now;
+                if (recent.length() < 6000) recent.append(eb);
+            }
+        } catch (Exception ignored) { }
         if (!pending) {
             pending = true;
             h.postDelayed(scan, 350);
         }
     }
+
+    private final StringBuilder recent = new StringBuilder();
+    private long recentTs = 0;
 
     @Override
     public void onInterrupt() { }
@@ -82,15 +99,23 @@ public class OfferService extends AccessibilityService {
         pending = false;
         if (st == null) st = new Store(this);
         StringBuilder sb = new StringBuilder();
+        StringBuilder diag = new StringBuilder();
         try {
             List<AccessibilityWindowInfo> ws = getWindows();
             for (AccessibilityWindowInfo w : ws) {
                 AccessibilityNodeInfo r = w.getRoot();
-                if (r == null) continue;
-                CharSequence pk = r.getPackageName();
-                if (pk != null && pk.toString().contains("ubercab")) collect(r, sb, 0);
+                CharSequence pk = r == null ? null : r.getPackageName();
+                int before = sb.length();
+                if (r != null && pk != null && pk.toString().toLowerCase().contains("uber")) collect(r, sb, 0);
+                diag.append("tipo ").append(w.getType()).append(" · ").append(w.getTitle()).append(" · ")
+                        .append(pk).append(" · ").append(sb.length() - before).append(" letras\n");
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ex) { diag.append("error ventanas: ").append(ex.getMessage()); }
+        if (recent.length() > 0 && System.currentTimeMillis() - recentTs < 2500) {
+            diag.append("eventos: ").append(recent.length()).append(" letras\n");
+            sb.append(" || ").append(recent);
+        }
+        st.setDiag(diag.toString());
         if (sb.length() == 0) {
             try {
                 AccessibilityNodeInfo r = getRootInActiveWindow();
@@ -141,7 +166,7 @@ public class OfferService extends AccessibilityService {
     }
 
     private void collect(AccessibilityNodeInfo n, StringBuilder sb, int depth) {
-        if (n == null || depth > 40 || sb.length() > 8000) return;
+        if (n == null || depth > 90 || sb.length() > 20000) return;
         CharSequence t = n.getText(), d = n.getContentDescription();
         if (t != null && t.length() > 0) sb.append(t).append(" | ");
         else if (d != null && d.length() > 0) sb.append(d).append(" | ");

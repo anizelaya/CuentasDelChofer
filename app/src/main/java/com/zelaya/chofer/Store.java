@@ -191,6 +191,10 @@ public class Store {
 
     long missTs() { return p.getLong("missTs", 0); }
 
+    String diag() { return p.getString("diag", ""); }
+
+    void setDiag(String s) { if (!s.equals(diag())) p.edit().putString("diag", s).apply(); }
+
     void setRaw(String s) {
         if (s.length() > 3000) s = s.substring(0, 3000);
         if (!s.equals(raw())) p.edit().putString("raw", s).apply();

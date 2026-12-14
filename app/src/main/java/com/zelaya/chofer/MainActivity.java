@@ -581,6 +581,18 @@ public class MainActivity extends Activity {
         }
         note("Si una oferta no se detecta bien, copiá este texto y pasáselo a Claude para ajustar el lector.");
 
+        final String diag = st.diag();
+        if (!diag.isEmpty()) {
+            h2("Ventanas que ve el lector");
+            note(diag);
+            final String all = "VENTANAS:\n" + diag + "\nTEXTO:\n" + raw + "\nNO ENTENDIDA:\n" + st.miss();
+            add(button("Copiar diagnóstico completo", v -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("uber", all));
+                Toast.makeText(this, "Copiado", Toast.LENGTH_SHORT).show();
+            }));
+        }
+
         final String miss = st.miss();
         if (!miss.isEmpty()) {
             h2("Última oferta que no pude entender");
