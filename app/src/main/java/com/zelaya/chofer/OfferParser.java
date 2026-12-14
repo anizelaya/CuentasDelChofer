@@ -62,7 +62,12 @@ public class OfferParser {
     private static final Pattern FIN = Pattern.compile(
             "\\bcalific(a|á|ar)\\b|viaje (completado|finalizado)|trip completed|rate (your )?rider", CI);
 
-    public static boolean isNotOffer(String text) { return text != null && NOT_OFFER.matcher(text).find(); }
+    private static final Pattern ACCEPT = Pattern.compile("\\b(aceptar|accept)\\b", CI);
+
+    /** Pantalla de promos/ganancias. Si tiene el botón Aceptar, es una oferta aunque el mapa de atrás tenga otros textos. */
+    public static boolean isNotOffer(String text) {
+        return text != null && NOT_OFFER.matcher(text).find() && !ACCEPT.matcher(text).find();
+    }
     public static boolean isTripEnd(String text) { return text != null && FIN.matcher(text).find(); }
 
     public static Offer parse(String text) {

@@ -580,6 +580,17 @@ public class MainActivity extends Activity {
             }));
         }
         note("Si una oferta no se detecta bien, copiá este texto y pasáselo a Claude para ajustar el lector.");
+
+        final String miss = st.miss();
+        if (!miss.isEmpty()) {
+            h2("Última oferta que no pude entender");
+            note(dm(st.missTs()) + " " + hm(st.missTs()) + " · " + (miss.length() > 700 ? miss.substring(0, 700) + "…" : miss));
+            add(button("Copiar oferta no entendida", v -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("uber", miss));
+                Toast.makeText(this, "Copiado", Toast.LENGTH_SHORT).show();
+            }));
+        }
     }
 
     // ---------- NAFTA ----------

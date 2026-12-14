@@ -123,7 +123,10 @@ public class OfferService extends AccessibilityService {
         }
 
         OfferParser.Offer o = OfferParser.parse(text);
-        if (o == null) return;
+        if (o == null) {
+            if (text.matches("(?is).*\\d\\s*km.*") && text.matches("(?is).*(\\$|ARS).*")) st.setMiss(text);
+            return;
+        }
 
         String sig = Math.round(o.price) + "|" + Math.round(o.km * 10);
         long now = System.currentTimeMillis();

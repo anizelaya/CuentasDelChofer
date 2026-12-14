@@ -181,6 +181,16 @@ public class Store {
 
     String raw() { return p.getString("raw", ""); }
 
+    /** Último texto con plata y km que no se pudo entender como oferta. */
+    String miss() { return p.getString("miss", ""); }
+
+    void setMiss(String s) {
+        if (s.length() > 3000) s = s.substring(0, 3000);
+        p.edit().putString("miss", s).putLong("missTs", System.currentTimeMillis()).apply();
+    }
+
+    long missTs() { return p.getLong("missTs", 0); }
+
     void setRaw(String s) {
         if (s.length() > 3000) s = s.substring(0, 3000);
         if (!s.equals(raw())) p.edit().putString("raw", s).apply();
