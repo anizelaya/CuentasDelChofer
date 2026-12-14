@@ -261,10 +261,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < ps.length(); i++) {
             JSONObject pr = ps.optJSONObject(i);
             if (pr == null || !Store.dayOk(pr, nowT)) continue;
-            int n = st.promoCount(pr);
-            String f = Store.faltan(n, Store.levels(pr));
+            int pn = st.promoCount(pr);
+            String f = Store.faltan(pn, Store.levels(pr));
             boolean on = Store.inWindow(pr, nowT);
-            TextView pt = text("Promo " + pr.optString("nom") + (on ? " (activa)" : "") + ": " + n + " viajes · "
+            TextView pt = text("Promo " + pr.optString("nom") + (on ? " (activa)" : "") + ": " + pn + " viajes · "
                     + (f == null ? "¡completa!" : f), 15, on ? MINT : INK, on);
             pt.setOnClickListener(v -> { tab = 1; render(); });
             add(pt);
