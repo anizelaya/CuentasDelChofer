@@ -133,11 +133,16 @@ public class OfferParser {
             if (min == 0 && !OFFER_WORDS.matcher(text).find()) return null;
         }
 
-        if (price > 0 && km <= 0) {
+        // Uber ya calcula "ARS/km est." con todos los km (buscar + viaje). Si la lectura se salteó
+        // algún renglón de km, uso los km que salen de ese número.
+        if (price > 0) {
             Matcher pk = PER_KM.matcher(text);
             if (pk.find()) {
                 double v = num(pk.group(1));
-                if (v > 50) km = Math.round(price / v * 10) / 10.0;
+                if (v > 50) {
+                    double k2 = Math.round(price / v * 10) / 10.0;
+                    if (km <= 0 || k2 > km * 1.1) km = k2;
+                }
             }
         }
         if (price <= 0 || km <= 0) return null;
