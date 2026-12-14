@@ -79,6 +79,7 @@ public class OfferService extends AccessibilityService {
         }
     }
 
+    private String lastDiagKey = "";
     private final StringBuilder recent = new StringBuilder();
     private long recentTs = 0;
 
@@ -116,6 +117,14 @@ public class OfferService extends AccessibilityService {
             sb.append(" || ").append(recent);
         }
         st.setDiag(diag.toString());
+        // Historial: cada vez que cambian las ventanas, se guarda una foto (así se ve qué había cuando entró la oferta).
+        String key = diag.toString().replaceAll("\\d+ letras", "");
+        if (!key.equals(lastDiagKey) || sb.indexOf("km") >= 0) {
+            lastDiagKey = key;
+            String t = sb.toString();
+            st.addDiagLog(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date())
+                    + "\n" + diag + "texto: " + (t.length() > 600 ? t.substring(0, 600) + "…" : t));
+        }
         if (sb.length() == 0) {
             try {
                 AccessibilityNodeInfo r = getRootInActiveWindow();

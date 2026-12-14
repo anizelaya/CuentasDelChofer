@@ -585,7 +585,8 @@ public class MainActivity extends Activity {
         if (!diag.isEmpty()) {
             h2("Ventanas que ve el lector");
             note(diag);
-            final String all = "VENTANAS:\n" + diag + "\nTEXTO:\n" + raw + "\nNO ENTENDIDA:\n" + st.miss();
+            final String all = "VENTANAS:\n" + diag + "\nTEXTO:\n" + raw + "\nNO ENTENDIDA:\n" + st.miss()
+                    + "\nHISTORIAL:\n" + st.diagLog();
             add(button("Copiar diagnóstico completo", v -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("uber", all));

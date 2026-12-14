@@ -195,6 +195,21 @@ public class Store {
 
     void setDiag(String s) { if (!s.equals(diag())) p.edit().putString("diag", s).apply(); }
 
+    synchronized void addDiagLog(String s) {
+        JSONArray a = list("diaglog");
+        a.put(s);
+        JSONArray b = new JSONArray();
+        for (int i = Math.max(0, a.length() - 12); i < a.length(); i++) b.put(a.opt(i));
+        saveList("diaglog", b);
+    }
+
+    String diagLog() {
+        JSONArray a = list("diaglog");
+        StringBuilder sb = new StringBuilder();
+        for (int i = a.length() - 1; i >= 0; i--) sb.append(a.optString(i)).append("\n----\n");
+        return sb.toString();
+    }
+
     void setRaw(String s) {
         if (s.length() > 3000) s = s.substring(0, 3000);
         if (!s.equals(raw())) p.edit().putString("raw", s).apply();
