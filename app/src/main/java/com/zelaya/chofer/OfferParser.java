@@ -14,6 +14,8 @@ public class OfferParser {
 
     private static final int CI = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
     private static final Pattern PRICE = Pattern.compile("(?:\\$|ARS)\\s?(\\d[\\d.,]*)", CI);
+    // "4.304 ARS" (el monto antes de ARS), pero no "812 ARS/km"
+    private static final Pattern PRICE_AFTER = Pattern.compile("(\\d[\\d.,]*\\d|\\d)\\s?ARS\\b(?!\\s*/)", CI);
     // "5 min (1,8 km)"
     private static final Pattern PAIR = Pattern.compile("(\\d{1,3})\\s*min\\.?[^\\d$A-Za-z]{0,8}?(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*km", CI);
     // "1,8 km · 5 min"
@@ -87,6 +89,11 @@ public class OfferParser {
         while (m.find()) {
             String after = text.substring(m.end(), Math.min(text.length(), m.end() + 3)).trim();
             if (after.startsWith("/")) continue; // "$800/km", "$5.000/h"
+            double v = num(m.group(1));
+            if (v > price) price = v;
+        }
+        m = PRICE_AFTER.matcher(text);
+        while (m.find()) {
             double v = num(m.group(1));
             if (v > price) price = v;
         }
