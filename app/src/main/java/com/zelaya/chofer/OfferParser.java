@@ -62,6 +62,7 @@ public class OfferParser {
     private static final Pattern FIN = Pattern.compile(
             "\\bcalific(a|á|ar)\\b|viaje (completado|finalizado)|trip completed|rate (your )?rider", CI);
 
+    private static final Pattern PER_KM = Pattern.compile("(\\d[\\d.,]*)\\s*ARS\\s*/\\s*km", CI);
     // Señales de que hay una oferta en pantalla: botón Aceptar / Me interesa, "ARS/km" o "7 min (2.2 km)".
     private static final Pattern ACCEPT = Pattern.compile(
             "\\b(aceptar|accept|me interesa)\\b|ARS\\s*/\\s*km|\\d{1,3}\\s*min\\.?\\s*\\(\\s*\\d", CI);
@@ -132,6 +133,13 @@ public class OfferParser {
             if (min == 0 && !OFFER_WORDS.matcher(text).find()) return null;
         }
 
+        if (price > 0 && km <= 0) {
+            Matcher pk = PER_KM.matcher(text);
+            if (pk.find()) {
+                double v = num(pk.group(1));
+                if (v > 50) km = Math.round(price / v * 10) / 10.0;
+            }
+        }
         if (price <= 0 || km <= 0) return null;
         Offer o = new Offer();
         o.price = price;

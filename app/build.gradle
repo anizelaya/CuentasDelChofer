@@ -10,8 +10,8 @@ android {
         applicationId "com.zelaya.chofer"
         minSdk 26
         targetSdk 34
-        versionCode 11
-        versionName "2.5"
+        versionCode 12
+        versionName "3.0"
     }
     signingConfigs {
         fija {
@@ -29,4 +29,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
 }

@@ -23,6 +23,12 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
 import java.util.List;
 
 /**
@@ -46,6 +52,7 @@ public class OfferService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        h.postDelayed(poll, 2000);
         st = new Store(this);
     }
 
@@ -76,6 +83,56 @@ public class OfferService extends AccessibilityService {
         if (!pending) {
             pending = true;
             h.postDelayed(scan, 350);
+        }
+        h.removeCallbacks(ocrSoon);
+        h.postDelayed(ocrSoon, 700);
+    }
+
+    // ---------- Lectura por pantalla (cuando Uber no deja leer el texto) ----------
+
+    private TextRecognizer ocr;
+    private boolean ocrBusy = false;
+    private long ocrTs = 0;
+    private final Runnable ocrSoon = this::ocrNow;
+    private final Runnable poll = new Runnable() {
+        @Override
+        public void run() {
+            if (CaptureService.running() && uberOnScreen()) ocrNow();
+            h.postDelayed(this, 2000);
+        }
+    };
+
+    private boolean uberOnScreen() {
+        try {
+            for (AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && r.getPackageName() != null && r.getPackageName().toString().contains("ubercab")) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private void ocrNow() {
+        CaptureService cs = CaptureService.instance;
+        long now = System.currentTimeMillis();
+        if (cs == null || ocrBusy || overlay != null || now - ocrTs < 1200) return;
+        android.graphics.Bitmap b = cs.grab();
+        if (b == null) return;
+        ocrBusy = true;
+        ocrTs = now;
+        try {
+            if (ocr == null) ocr = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            ocr.process(InputImage.fromBitmap(b, 0))
+                    .addOnSuccessListener(t -> {
+                        StringBuilder sb = new StringBuilder();
+                        for (Text.TextBlock bl : t.getTextBlocks())
+                            for (Text.Line l : bl.getLines()) sb.append(l.getText()).append(" | ");
+                        String s = sb.toString();
+                        if (s.contains("km") && (s.contains("ARS") || s.contains("$"))) handleText("[pantalla] " + s);
+                    })
+                    .addOnCompleteListener(x -> ocrBusy = false);
+        } catch (Exception e) {
+            ocrBusy = false;
         }
     }
 

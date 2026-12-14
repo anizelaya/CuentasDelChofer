@@ -96,6 +96,20 @@ public class MainActivity extends Activity {
         render();
     }
 
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 77) return;
+        if (res != RESULT_OK || data == null) {
+            Toast.makeText(this, "No se encendió la lectura de pantalla", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent i = new Intent(this, CaptureService.class).putExtra("code", res).putExtra("data", data);
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        Toast.makeText(this, "Listo: abrí Uber", Toast.LENGTH_LONG).show();
+        content.postDelayed(this::render, 800);
+    }
+
     // ---------- ayudas de pantalla ----------
 
     int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -271,7 +285,25 @@ public class MainActivity extends Activity {
         }
 
         if (serviceOn()) {
-            add(text("Lector de ofertas activo: abrí Uber y te aviso en cada oferta.", 14, OK, false));
+            add(text("Lector de ofertas activo.", 14, OK, false));
+            if (CaptureService.running()) {
+                add(text("Lectura de pantalla encendida: ya te puedo avisar en cada oferta.", 14, OK, true));
+                add(button("Apagar lectura de pantalla", v -> {
+                    startService(new Intent(this, CaptureService.class).setAction("stop"));
+                    content.postDelayed(this::render, 500);
+                }, false));
+            } else {
+                add(text("Falta encender la lectura de pantalla (Uber no deja leer el texto de las ofertas).", 15, WARN, true));
+                add(button("Encender lectura de pantalla", v -> {
+                    if (android.os.Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 5);
+                    android.media.projection.MediaProjectionManager m =
+                            (android.media.projection.MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                    startActivityForResult(m.createScreenCaptureIntent(), 77);
+                }));
+                note("Android te va a preguntar si querés compartir o grabar la pantalla: elegí \"Pantalla completa\" y tocá Empezar. Hay que hacerlo cada vez que salís a manejar.");
+            }
         } else {
             add(text("El lector de ofertas está apagado.", 16, WARN, true));
             add(button("Activar lector de ofertas", v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
